@@ -63,24 +63,27 @@
   <div class="titles" id="titles"></div>
   <div class="scroll"><table id="juryTable"></table></div>
 
-  <p class="note">Notes recopiées depuis la feuille manuscrite. Quelques cases étaient difficiles à lire : Margaux / Nord-Pas-de-Calais (7 corrigé en 6, retenu&nbsp;: 6), Vanilla / Nord-Pas-de-Calais (5 corrigé en 7, retenu&nbsp;: 7), Nina / Île-de-France (lu&nbsp;: 9). Le prénom du 5ᵉ joueur était illisible (noté «&nbsp;Y.&nbsp;»). Une case vide = pas de note, elle ne compte pas dans la moyenne.</p>
+  <p class="note">Notes recopiées depuis les deux feuilles manuscrites (31 Miss). Les chiffres barrés sont remplacés par la correction écrite à côté. Feuille 2 : les lignes penchent beaucoup, certaines notes de droite (Rhône-Alpes à Auvergne) peuvent être décalées d’une case ; la marque gribouillée sur Aquitaine est comptée comme entourée. Feuille 1 : quelques cases étaient difficiles à lire : Margaux / Nord-Pas-de-Calais (7 corrigé en 6, retenu&nbsp;: 6), Vanilla / Nord-Pas-de-Calais (5 corrigé en 7, retenu&nbsp;: 7), Nina / Île-de-France (lu&nbsp;: 9). Le prénom du 5ᵉ joueur était illisible (noté «&nbsp;Y.&nbsp;»). Une case vide = pas de note, elle ne compte pas dans la moyenne.</p>
 </main>
 
 <script>
-const misses = ["Corse","Champagne-Ardenne","Roussillon","Poitou-Charentes","Réunion","Centre-Val de Loire","Île-de-France","St-Martin & St-Barth","Nord-Pas-de-Calais","Picardie","Guyane","Pays de la Loire","Provence","Limousin","Tahiti"];
+const misses = ["Corse","Champagne-Ardenne","Roussillon","Poitou-Charentes","Réunion","Centre-Val de Loire","Île-de-France","St-Martin & St-Barth","Nord-Pas-de-Calais","Picardie","Guyane","Pays de la Loire","Provence","Limousin","Tahiti",
+  "Midi-Pyrénées","Normandie","Aquitaine","Nouvelle-Calédonie","Bretagne","Languedoc","Mayotte","Côte d'Azur","Rhône-Alpes","Martinique","Alsace","Franche-Comté","Guadeloupe","Lorraine","Bourgogne","Auvergne"];
 const N = null;
 const jury = {
-  "Vic":     [7,4,7,N,4,1,8,1,8,3,5,6,7,N,6],
-  "Margaux": [7,5,7,5,4,1,8,2,6,3,3,5,6,N,6],
-  "Nina":    [7,6,N,3,2,N,9,1,5,5,N,N,4,4,5],
-  "Vanilla": [7,4,7,5,2,1,8,1,7,1,2,5,7,4,6],
-  "Y.":      [7,6,8,7,2,1,8,4,7,6,5,6,7,3,6],
-  "Sand":    [6,5,8,N,4,2,8,2,8,5,5,N,7,4,6],
-  "Léa":     [N,1,N,N,N,N,N,0,N,N,N,N,N,N,N]
+  //          ---- feuille 1 ----------------------  ---- feuille 2 ------------------------------
+  "Vic":     [7,4,7,N,4,1,8,1,8,3,5,6,7,N,6,   6,8,3,3,6,N,2,8.5,4,3,4,N,8,5,N,4],
+  "Margaux": [7,5,7,5,4,1,8,2,6,3,3,5,6,N,6,   3,8.5,5,4,5,4,4,8.5,5,4,4,5,8,4,5,6],
+  "Nina":    [7,6,N,3,2,N,9,1,5,5,N,N,4,4,5,   N,N,3,4,5,5,4,6,N,5,3,N,8,5,N,5],
+  "Vanilla": [7,4,7,5,2,1,8,1,7,1,2,5,7,4,6,   3,7,5,4,6,4,4,8,5,6,4,4,7,4,4,5],
+  "Y.":      [7,6,8,7,2,1,8,4,7,6,5,6,7,3,6,   N,8,N,N,7,5,4,8,6,3,5,6,8,6,7,6],
+  "Sand":    [6,5,8,N,4,2,8,2,8,5,5,N,7,4,6,   N,8,N,N,N,N,N,7,6,4,N,5,5,N,5,N],
+  "Léa":     [N,1,N,N,N,N,N,0,N,N,N,N,N,N,N,   N,N,N,N,N,N,N,N,N,N,N,N,3,N,N,N]
 };
 const players = Object.keys(jury);
-const circled = new Set(["Corse","Roussillon","Île-de-France","Nord-Pas-de-Calais"]);
+const circled = new Set(["Corse","Roussillon","Île-de-France","Nord-Pas-de-Calais","Normandie","Aquitaine","Côte d'Azur","Guadeloupe"]);
 const fmt = x => x.toFixed(2).replace(".",",");
+const num = x => String(Math.round(x*10)/10).replace(".",",");
 
 // ---- Classement des Miss
 const rows = misses.map((m,i)=>{
@@ -97,14 +100,14 @@ const pod = document.getElementById("podium");
   pod.insertAdjacentHTML("beforeend",
    `<div class="step p${k+1}"><div class="crown">${k===0?"👑":k===1?"🥈":"🥉"}</div>
     <div class="rank">${labels[k]}</div><div class="name">Miss ${r.m}</div>
-    <div class="avg">${fmt(r.avg)}</div><div class="rank">moyenne · ${r.total} pts</div></div>`);
+    <div class="avg">${fmt(r.avg)}</div><div class="rank">moyenne · ${num(r.total)} pts</div></div>`);
 });
 
 let h = `<tr><th>#</th><th style="text-align:left">Miss</th>${players.map(p=>`<th>${p}</th>`).join("")}<th>Total</th><th>Moy.</th></tr>`;
 rows.forEach((r,k)=>{
   h += `<tr class="${k<5?"top5":""}"><td class="r">${k+1}</td><td class="miss">${r.m}${k<5?`<span class="title-tag">${labels[k]}</span>`:""}</td>`
-     + r.notes.map(v=> v===null?`<td class="na">–</td>`:`<td>${v}</td>`).join("")
-     + `<td>${r.total}</td><td class="avg">${fmt(r.avg)}</td></tr>`;
+     + r.notes.map(v=> v===null?`<td class="na">–</td>`:`<td>${num(v)}</td>`).join("")
+     + `<td>${num(r.total)}</td><td class="avg">${fmt(r.avg)}</td></tr>`;
 });
 document.getElementById("missTable").innerHTML = h;
 
@@ -132,7 +135,7 @@ function renderJury(){
   res.forEach((r,k)=>{
     if (r.score!==prev){ rank=k+1; prev=r.score; }
     const medal = rank===1?"🏆 ":rank===2?"🥈 ":rank===3?"🥉 ":"";
-    t += `<tr><td class="r">${rank}</td><td class="miss">${medal}${r.p}</td><td class="avg">${r.score}</td>
+    t += `<tr><td class="r">${rank}</td><td class="miss">${medal}${r.p}</td><td class="avg">${num(r.score)}</td>
           <td>${r.voted} / ${idx.length}</td><td class="bar-cell"><div class="bar" style="width:${r.score/max*100}%"></div></td></tr>`;
   });
   if (!idx.length) t += `<tr><td colspan="5">Coche au moins une Miss titrée.</td></tr>`;
