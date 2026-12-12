@@ -41,6 +41,21 @@
   .bar{height:10px;background:linear-gradient(90deg,var(--gold),var(--rose));border-radius:6px}
   td.bar-cell{width:40%;text-align:left}
   .note{font-family:Arial,sans-serif;font-size:.82rem;color:var(--muted);margin-top:30px;line-height:1.5}
+  td input{width:46px;padding:5px 2px;text-align:center;border:1px solid transparent;border-radius:6px;font:inherit;background:transparent}
+  td input:hover{border-color:var(--line)}
+  td input:focus{outline:none;border-color:var(--rose);background:#fff5f9}
+  td input.edited{background:#eef7ff}
+  tr.out{opacity:.45}
+  tr.out td.miss{text-decoration:line-through}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  button{font-family:Arial,sans-serif;font-size:.85rem;border:1px solid var(--rose);background:#fff;color:var(--rose);border-radius:20px;padding:7px 14px;cursor:pointer}
+  button:hover{background:var(--rose);color:#fff}
+  button.ghost{border-color:#bbb;color:#777}
+  .remain{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:12px}
+  .remain div{background:#fff;border-radius:10px;padding:9px 12px;font-family:Arial,sans-serif;font-size:.9rem;display:flex;justify-content:space-between;box-shadow:0 1px 5px rgba(80,20,60,.07)}
+  .remain b{color:var(--rose)}
+  .titles label.out{background:#eee;color:#999;text-decoration:line-through;border-color:#ddd}
+  th.pl{cursor:pointer}
 </style>
 </head>
 <body>
@@ -50,20 +65,27 @@
 </header>
 <main>
 
-  <section>
-    <div class="podium" id="podium"></div>
-  </section>
+  <section><div class="podium" id="podium"></div></section>
+
+  <h2>Les Miss restantes</h2>
+  <p class="sub">Les Miss encore en lice, dans l'ordre de notre classement. Clique sur une Miss pour l'éliminer (ou la remettre en lice) au fil de la soirée.</p>
+  <div class="titles" id="inPlay"></div>
+  <div class="remain" id="remain"></div>
 
   <h2>Classement général des Miss</h2>
-  <p class="sub">Classées selon la moyenne des notes reçues (en cas d'égalité : le total, puis le nombre de notes).</p>
+  <p class="sub">Clique dans une case pour ajouter ou modifier une note (0 à 10, demi-points acceptés, vide = pas de note). Le classement se met à jour quand tu valides (Entrée ou clic ailleurs). Tes modifications sont gardées dans ce navigateur.</p>
+  <div class="toolbar">
+    <button id="addPlayer">+ Ajouter un joueur</button>
+    <button class="ghost" id="reset">Revenir aux notes des feuilles</button>
+  </div>
   <div class="scroll"><table id="missTable"></table></div>
 
   <h2>Classement des joueurs : meilleurs scores selon les titres</h2>
-  <p class="sub">Chaque joueur marque les notes qu'il a données aux Miss qui ont un titre. Les Miss entourées sur la feuille sont cochées au départ&nbsp;: clique sur un nom pour ajouter ou retirer un titre.</p>
+  <p class="sub">Chaque joueur marque les notes qu'il a données aux Miss qui ont un titre. Les Miss entourées sur les feuilles sont cochées au départ&nbsp;: clique sur un nom pour ajouter ou retirer un titre.</p>
   <div class="titles" id="titles"></div>
   <div class="scroll"><table id="juryTable"></table></div>
 
-  <p class="note">Notes recopiées depuis les deux feuilles manuscrites (31 Miss). Les chiffres barrés sont remplacés par la correction écrite à côté. Feuille 2 : les lignes penchent beaucoup, certaines notes de droite (Rhône-Alpes à Auvergne) peuvent être décalées d’une case ; la marque gribouillée sur Aquitaine est comptée comme entourée. Feuille 1 : quelques cases étaient difficiles à lire : Margaux / Nord-Pas-de-Calais (7 corrigé en 6, retenu&nbsp;: 6), Vanilla / Nord-Pas-de-Calais (5 corrigé en 7, retenu&nbsp;: 7), Nina / Île-de-France (lu&nbsp;: 9). Le prénom du 5ᵉ joueur était illisible (noté «&nbsp;Y.&nbsp;»). Une case vide = pas de note, elle ne compte pas dans la moyenne.</p>
+  <p class="note">Notes recopiées depuis les deux feuilles manuscrites (31 Miss). Les chiffres barrés sont remplacés par la correction écrite à côté. Les cases en bleu sont celles que tu as modifiées. Une case vide = pas de note, elle ne compte pas dans la moyenne.</p>
 </main>
 
 <script>
@@ -72,76 +94,113 @@ const misses = ["Corse","Champagne-Ardenne","Roussillon","Poitou-Charentes","Ré
 const N = null;
 const jury = {
   //          ---- feuille 1 ----------------------  ---- feuille 2 ------------------------------
-  "Vic":     [7,4,7,N,4,1,8,1,8,3,5,6,7,N,6,   6,8,3,3,6,N,2,8.5,4,3,4,N,8,5,N,4],
-  "Margaux": [7,5,7,5,4,1,8,2,6,3,3,5,6,N,6,   3,8.5,5,4,5,4,4,8.5,5,4,4,5,8,4,5,6],
-  "Nina":    [7,6,N,3,2,N,9,1,5,5,N,N,4,4,5,   N,N,3,4,5,5,4,6,N,5,3,N,8,5,N,5],
-  "Vanilla": [7,4,7,5,2,1,8,1,7,1,2,5,7,4,6,   3,7,5,4,6,4,4,8,5,6,4,4,7,4,4,5],
-  "Y.":      [7,6,8,7,2,1,8,4,7,6,5,6,7,3,6,   N,8,N,N,7,5,4,8,6,3,5,6,8,6,7,6],
-  "Sand":    [6,5,8,N,4,2,8,2,8,5,5,N,7,4,6,   N,8,N,N,N,N,N,7,6,4,N,5,5,N,5,N],
+  "Victoria":     [7,4,7,N,4,1,8,1,8,3,5,6,7,N,6,   6,8,3,3,6,N,2,8.5,4,3,4,N,8,5,N,4],
+  "Morgane": [7,5,7,5,4,1,8,2,6,3,3,5,6,N,6,   3,8.5,5,4,5,4,4,8.5,5,4,4,5,8,4,5,6],
+  "Nicolas":    [7,6,N,3,2,N,9,1,5,5,N,N,4,4,5,   N,N,3,4,5,5,4,6,N,5,3,N,8,5,N,5],
+  "Vanina": [7,4,7,5,2,1,8,1,7,1,2,5,7,4,6,   3,7,5,4,6,4,4,8,5,6,4,4,7,4,4,5],
+  "Philippe":      [7,6,8,7,2,1,8,4,7,6,5,6,7,3,6,   N,8,N,N,7,5,4,8,6,3,5,6,8,6,7,6],
+  "Sandrine":    [6,5,8,N,4,2,8,2,8,5,5,N,7,4,6,   N,8,N,N,N,N,N,7,6,4,N,5,5,N,5,N],
   "Léa":     [N,1,N,N,N,N,N,0,N,N,N,N,N,N,N,   N,N,N,N,N,N,N,N,N,N,N,N,3,N,N,N]
 };
-const players = Object.keys(jury);
-const circled = new Set(["Corse","Roussillon","Île-de-France","Nord-Pas-de-Calais","Normandie","Aquitaine","Côte d'Azur","Guadeloupe"]);
+const circledDefault = ["Corse","Roussillon","Île-de-France","Nord-Pas-de-Calais","Normandie","Aquitaine","Côte d'Azur","Guadeloupe"];
+const KEY = "missFrance2027-v1";
 const fmt = x => x.toFixed(2).replace(".",",");
 const num = x => String(Math.round(x*10)/10).replace(".",",");
-
-// ---- Classement des Miss
-const rows = misses.map((m,i)=>{
-  const notes = players.map(p=>jury[p][i]);
-  const given = notes.filter(v=>v!==null);
-  const total = given.reduce((a,b)=>a+b,0);
-  return {m, notes, total, n:given.length, avg: given.length? total/given.length : 0};
-}).sort((a,b)=> b.avg-a.avg || b.total-a.total || b.n-a.n);
-
 const labels = ["Miss France","1ʳᵉ dauphine","2ᵉ dauphine","3ᵉ dauphine","4ᵉ dauphine"];
-const pod = document.getElementById("podium");
-[1,0,2].forEach(k=>{
-  const r = rows[k];
-  pod.insertAdjacentHTML("beforeend",
-   `<div class="step p${k+1}"><div class="crown">${k===0?"👑":k===1?"🥈":"🥉"}</div>
-    <div class="rank">${labels[k]}</div><div class="name">Miss ${r.m}</div>
-    <div class="avg">${fmt(r.avg)}</div><div class="rank">moyenne · ${num(r.total)} pts</div></div>`);
-});
 
-let h = `<tr><th>#</th><th style="text-align:left">Miss</th>${players.map(p=>`<th>${p}</th>`).join("")}<th>Total</th><th>Moy.</th></tr>`;
-rows.forEach((r,k)=>{
-  h += `<tr class="${k<5?"top5":""}"><td class="r">${k+1}</td><td class="miss">${r.m}${k<5?`<span class="title-tag">${labels[k]}</span>`:""}</td>`
-     + r.notes.map(v=> v===null?`<td class="na">–</td>`:`<td>${num(v)}</td>`).join("")
-     + `<td>${num(r.total)}</td><td class="avg">${fmt(r.avg)}</td></tr>`;
-});
-document.getElementById("missTable").innerHTML = h;
-
-// ---- Classement des joueurs selon les titres
-const titled = new Set(circled);
-const tBox = document.getElementById("titles");
-misses.forEach(m=>{
-  const lab = document.createElement("label");
-  lab.textContent = m;
-  if (titled.has(m)) lab.classList.add("on");
-  lab.onclick = ()=>{ titled.has(m)?titled.delete(m):titled.add(m); lab.classList.toggle("on"); renderJury(); };
-  tBox.appendChild(lab);
-});
-
-function renderJury(){
-  const idx = misses.map((m,i)=>titled.has(m)?i:-1).filter(i=>i>=0);
-  const res = players.map(p=>{
-    const pts = idx.map(i=>jury[p][i]).filter(v=>v!==null);
-    const score = pts.reduce((a,b)=>a+b,0);
-    return {p, score, voted:pts.length};
-  }).sort((a,b)=> b.score-a.score || a.voted-b.voted);
-  const max = Math.max(1,...res.map(r=>r.score));
-  let t = `<tr><th>#</th><th style="text-align:left">Joueur</th><th>Score</th><th>Miss titrées notées</th><th></th></tr>`;
-  let rank=0, prev=null;
-  res.forEach((r,k)=>{
-    if (r.score!==prev){ rank=k+1; prev=r.score; }
-    const medal = rank===1?"🏆 ":rank===2?"🥈 ":rank===3?"🥉 ":"";
-    t += `<tr><td class="r">${rank}</td><td class="miss">${medal}${r.p}</td><td class="avg">${num(r.score)}</td>
-          <td>${r.voted} / ${idx.length}</td><td class="bar-cell"><div class="bar" style="width:${r.score/max*100}%"></div></td></tr>`;
-  });
-  if (!idx.length) t += `<tr><td colspan="5">Coche au moins une Miss titrée.</td></tr>`;
-  document.getElementById("juryTable").innerHTML = t;
+function freshState(){
+  return { players:Object.keys(jury), notes:JSON.parse(JSON.stringify(jury)),
+           titled:[...circledDefault], out:[] };
 }
-renderJury();
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || freshState(); } catch(e){ state = freshState(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+const orig = (p,i) => (jury[p] ? jury[p][i] : null);
+
+function ranking(){
+  return misses.map((m,i)=>{
+    const notes = state.players.map(p=>state.notes[p][i]);
+    const given = notes.filter(v=>v!==null);
+    const total = given.reduce((a,b)=>a+b,0);
+    return {m,i,notes,total,n:given.length,avg:given.length?total/given.length:0};
+  }).sort((a,b)=> b.avg-a.avg || b.total-a.total || b.n-a.n);
+}
+
+function render(){
+  const rows = ranking();
+  const out = new Set(state.out);
+
+  // podium
+  const pod = document.getElementById("podium"); pod.innerHTML="";
+  [1,0,2].forEach(k=>{ const r=rows[k]; if(!r) return;
+    pod.insertAdjacentHTML("beforeend",`<div class="step p${k+1}"><div class="crown">${k===0?"👑":k===1?"🥈":"🥉"}</div>
+      <div class="rank">${labels[k]}</div><div class="name">Miss ${r.m}</div>
+      <div class="avg">${fmt(r.avg)}</div><div class="rank">moyenne · ${num(r.total)} pts</div></div>`); });
+
+  // miss restantes
+  const inPlay = document.getElementById("inPlay"); inPlay.innerHTML="";
+  misses.forEach(m=>{ const l=document.createElement("label"); l.textContent=m;
+    l.className = out.has(m) ? "out" : "on";
+    l.onclick=()=>{ out.has(m) ? state.out=state.out.filter(x=>x!==m) : state.out.push(m); save(); render(); };
+    inPlay.appendChild(l); });
+  const remaining = rows.filter(r=>!out.has(r.m));
+  document.getElementById("remain").innerHTML =
+    `<div style="grid-column:1/-1;background:none;box-shadow:none;padding:0"><span><b>${remaining.length}</b> Miss encore en lice</span></div>` +
+    remaining.map((r,k)=>`<div><span>${k+1}. ${r.m}</span><b>${fmt(r.avg)}</b></div>`).join("");
+
+  // tableau éditable
+  let h = `<tr><th>#</th><th style="text-align:left">Miss</th>${state.players.map(p=>`<th class="pl" title="Double-clic pour renommer" data-p="${p}">${p}</th>`).join("")}<th>Total</th><th>Moy.</th></tr>`;
+  rows.forEach((r,k)=>{
+    h += `<tr class="${k<5?"top5":""} ${out.has(r.m)?"out":""}"><td class="r">${k+1}</td><td class="miss">${r.m}${k<5?`<span class="title-tag">${labels[k]}</span>`:""}</td>`
+      + state.players.map(p=>{ const v=state.notes[p][r.i];
+          const ed = v!==orig(p,r.i) ? "edited" : "";
+          return `<td><input class="${ed}" inputmode="decimal" data-p="${p}" data-i="${r.i}" value="${v===null?"":num(v)}" placeholder="–"></td>`; }).join("")
+      + `<td>${num(r.total)}</td><td class="avg">${fmt(r.avg)}</td></tr>`;
+  });
+  const t = document.getElementById("missTable"); t.innerHTML = h;
+  t.querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("keydown",e=>{ if(e.key==="Enter") inp.blur(); });
+    inp.addEventListener("change",()=>{
+      const raw = inp.value.trim().replace(",",".");
+      let v = raw==="" ? null : parseFloat(raw);
+      if (v!==null && (isNaN(v) || v<0 || v>10)) { alert("Note entre 0 et 10, s'il te plaît."); inp.value=""; return; }
+      state.notes[inp.dataset.p][+inp.dataset.i] = v; save(); render();
+    });
+  });
+  t.querySelectorAll("th.pl").forEach(th=>th.ondblclick=()=>{
+    const old=th.dataset.p, nn=(prompt("Nouveau prénom :",old)||"").trim();
+    if(!nn||nn===old||state.players.includes(nn)) return;
+    state.players=state.players.map(x=>x===old?nn:x); state.notes[nn]=state.notes[old]; delete state.notes[old]; save(); render();
+  });
+
+  // joueurs
+  const titled = new Set(state.titled);
+  const tBox = document.getElementById("titles"); tBox.innerHTML="";
+  misses.forEach(m=>{ const l=document.createElement("label"); l.textContent=m; if(titled.has(m)) l.classList.add("on");
+    l.onclick=()=>{ titled.has(m)?state.titled=state.titled.filter(x=>x!==m):state.titled.push(m); save(); render(); };
+    tBox.appendChild(l); });
+  const idx = misses.map((m,i)=>titled.has(m)?i:-1).filter(i=>i>=0);
+  const res = state.players.map(p=>{ const pts=idx.map(i=>state.notes[p][i]).filter(v=>v!==null);
+    return {p,score:pts.reduce((a,b)=>a+b,0),voted:pts.length}; }).sort((a,b)=>b.score-a.score||a.voted-b.voted);
+  const max = Math.max(1,...res.map(r=>r.score));
+  let j = `<tr><th>#</th><th style="text-align:left">Joueur</th><th>Score</th><th>Miss titrées notées</th><th></th></tr>`;
+  let rank=0, prev=null;
+  res.forEach((r,k)=>{ if(r.score!==prev){rank=k+1;prev=r.score;}
+    const medal=rank===1?"🏆 ":rank===2?"🥈 ":rank===3?"🥉 ":"";
+    j += `<tr><td class="r">${rank}</td><td class="miss">${medal}${r.p}</td><td class="avg">${num(r.score)}</td><td>${r.voted} / ${idx.length}</td><td class="bar-cell"><div class="bar" style="width:${r.score/max*100}%"></div></td></tr>`; });
+  if(!idx.length) j += `<tr><td colspan="5">Coche au moins une Miss titrée.</td></tr>`;
+  document.getElementById("juryTable").innerHTML = j;
+}
+
+document.getElementById("addPlayer").onclick=()=>{
+  const n=(prompt("Prénom du nouveau joueur :")||"").trim();
+  if(!n) return; if(state.players.includes(n)) return alert("Ce prénom existe déjà.");
+  state.players.push(n); state.notes[n]=misses.map(()=>null); save(); render();
+};
+document.getElementById("reset").onclick=()=>{
+  if(confirm("Effacer toutes les modifications et revenir aux notes des feuilles ?")){ state=freshState(); save(); render(); }
+};
+render();
 </script>
 </body>
 </html>
