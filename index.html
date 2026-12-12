@@ -56,6 +56,14 @@
   .remain b{color:var(--rose)}
   .titles label.out{background:#eee;color:#999;text-decoration:line-through;border-color:#ddd}
   th.pl{cursor:pointer}
+  .pick label.off{background:#fff;color:#999}
+  /* entête qui suit le défilement */
+  .sticky-wrap{overflow:visible}
+  #missTable{overflow:visible}
+  #missTable th{position:sticky;top:0;z-index:2;box-shadow:0 2px 0 var(--gold)}
+  @media (max-width:760px){
+    .sticky-wrap{overflow:auto;max-height:80vh}
+  }
 </style>
 </head>
 <body>
@@ -68,17 +76,22 @@
   <section><div class="podium" id="podium"></div></section>
 
   <h2>Les Miss restantes</h2>
-  <p class="sub">Les Miss encore en lice, dans l'ordre de notre classement. Clique sur une Miss pour l'éliminer (ou la remettre en lice) au fil de la soirée.</p>
-  <div class="titles" id="inPlay"></div>
+  <p class="sub">Sélectionne les Miss qui restent en lice : les autres sont retirées du podium et du classement général. Astuce : clique sur «&nbsp;Aucune&nbsp;», puis sélectionne seulement les qualifiées annoncées.</p>
+  <div class="toolbar">
+    <button id="selNone">Aucune</button>
+    <button class="ghost" id="selAll">Toutes</button>
+  </div>
+  <div class="titles pick" id="inPlay"></div>
   <div class="remain" id="remain"></div>
 
   <h2>Classement général des Miss</h2>
   <p class="sub">Clique dans une case pour ajouter ou modifier une note (0 à 10, demi-points acceptés, vide = pas de note). Le classement se met à jour quand tu valides (Entrée ou clic ailleurs). Tes modifications sont gardées dans ce navigateur.</p>
   <div class="toolbar">
     <button id="addPlayer">+ Ajouter un joueur</button>
+    <label style="font-family:Arial,sans-serif;font-size:.85rem;align-self:center;color:var(--muted)"><input type="checkbox" id="showOut"> Afficher aussi les éliminées (pour modifier leurs notes)</label>
     <button class="ghost" id="reset">Revenir aux notes des feuilles</button>
   </div>
-  <div class="scroll"><table id="missTable"></table></div>
+  <div class="scroll sticky-wrap"><table id="missTable"></table></div>
 
   <h2>Classement des joueurs : meilleurs scores selon les titres</h2>
   <p class="sub">Chaque joueur marque les notes qu'il a données aux Miss qui ont un titre. Les Miss entourées sur les feuilles sont cochées au départ&nbsp;: clique sur un nom pour ajouter ou retirer un titre.</p>
@@ -132,26 +145,31 @@ function render(){
 
   // podium
   const pod = document.getElementById("podium"); pod.innerHTML="";
-  [1,0,2].forEach(k=>{ const r=rows[k]; if(!r) return;
+  const live = rows.filter(r=>!out.has(r.m));
+  [1,0,2].forEach(k=>{ const r=live[k]; if(!r) return;
     pod.insertAdjacentHTML("beforeend",`<div class="step p${k+1}"><div class="crown">${k===0?"👑":k===1?"🥈":"🥉"}</div>
       <div class="rank">${labels[k]}</div><div class="name">Miss ${r.m}</div>
       <div class="avg">${fmt(r.avg)}</div><div class="rank">moyenne · ${num(r.total)} pts</div></div>`); });
 
   // miss restantes
   const inPlay = document.getElementById("inPlay"); inPlay.innerHTML="";
-  misses.forEach(m=>{ const l=document.createElement("label"); l.textContent=m;
-    l.className = out.has(m) ? "out" : "on";
+  [...misses].sort((a,b)=>a.localeCompare(b,"fr")).forEach(m=>{ const l=document.createElement("label");
+    l.textContent=(out.has(m)?"☐ ":"☑ ")+m;
+    l.className = out.has(m) ? "off" : "on";
     l.onclick=()=>{ out.has(m) ? state.out=state.out.filter(x=>x!==m) : state.out.push(m); save(); render(); };
     inPlay.appendChild(l); });
   const remaining = rows.filter(r=>!out.has(r.m));
   document.getElementById("remain").innerHTML =
-    `<div style="grid-column:1/-1;background:none;box-shadow:none;padding:0"><span><b>${remaining.length}</b> Miss encore en lice</span></div>` +
+    `<div style="grid-column:1/-1;background:none;box-shadow:none;padding:0"><span><b>${remaining.length}</b> / ${misses.length} Miss encore en lice${remaining.length?"":" — sélectionne-les au-dessus"}</span></div>` +
     remaining.map((r,k)=>`<div><span>${k+1}. ${r.m}</span><b>${fmt(r.avg)}</b></div>`).join("");
 
   // tableau éditable
   let h = `<tr><th>#</th><th style="text-align:left">Miss</th>${state.players.map(p=>`<th class="pl" title="Double-clic pour renommer" data-p="${p}">${p}</th>`).join("")}<th>Total</th><th>Moy.</th></tr>`;
-  rows.forEach((r,k)=>{
-    h += `<tr class="${k<5?"top5":""} ${out.has(r.m)?"out":""}"><td class="r">${k+1}</td><td class="miss">${r.m}${k<5?`<span class="title-tag">${labels[k]}</span>`:""}</td>`
+  const shown = live.concat(state.showOut ? rows.filter(r=>out.has(r.m)) : []);
+  if(!live.length) h += `<tr><td colspan="${state.players.length+4}">Aucune Miss en lice : sélectionne-les dans « Les Miss restantes ».</td></tr>`;
+  shown.forEach((r,k)=>{
+    const isOut = out.has(r.m); if(isOut) k = 99;
+    h += `<tr class="${k<5?"top5":""} ${isOut?"out":""}"><td class="r">${isOut?"✕":k+1}</td><td class="miss">${r.m}${k<5?`<span class="title-tag">${labels[k]}</span>`:""}</td>`
       + state.players.map(p=>{ const v=state.notes[p][r.i];
           const ed = v!==orig(p,r.i) ? "edited" : "";
           return `<td><input class="${ed}" inputmode="decimal" data-p="${p}" data-i="${r.i}" value="${v===null?"":num(v)}" placeholder="–"></td>`; }).join("")
@@ -192,6 +210,9 @@ function render(){
   document.getElementById("juryTable").innerHTML = j;
 }
 
+document.getElementById("showOut").onchange=e=>{ state.showOut=e.target.checked; save(); render(); };
+document.getElementById("selNone").onclick=()=>{ state.out=[...misses]; save(); render(); };
+document.getElementById("selAll").onclick=()=>{ state.out=[]; save(); render(); };
 document.getElementById("addPlayer").onclick=()=>{
   const n=(prompt("Prénom du nouveau joueur :")||"").trim();
   if(!n) return; if(state.players.includes(n)) return alert("Ce prénom existe déjà.");
@@ -200,6 +221,7 @@ document.getElementById("addPlayer").onclick=()=>{
 document.getElementById("reset").onclick=()=>{
   if(confirm("Effacer toutes les modifications et revenir aux notes des feuilles ?")){ state=freshState(); save(); render(); }
 };
+document.getElementById("showOut").checked=!!state.showOut;
 render();
 </script>
 </body>
